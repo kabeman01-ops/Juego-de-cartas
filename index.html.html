@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🔥 Juego de Cartas Adulto</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Roboto:wght@400;700&display=swap');
+        
+        body {
+            font-family: 'Roboto', sans-serif;
+            background: linear-gradient(135deg, #1a0033, #330033);
+            color: #fff;
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        h1 {
+            font-family: 'Playfair Display', serif;
+            color: #ff3366;
+            text-shadow: 0 0 15px #ff3366;
+        }
+        .controls {
+            background: rgba(0,0,0,0.6);
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            justify-content: center;
+            align-items: center;
+        }
+        button {
+            padding: 12px 24px;
+            font-size: 16px;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .btn-primary {
+            background: #ff3366;
+            color: white;
+        }
+        .btn-primary:hover {
+            background: #ff6699;
+            transform: scale(1.05);
+        }
+        .level-btn {
+            background: #6600cc;
+            color: white;
+        }
+        .level-btn.active {
+            background: #ff3366;
+            box-shadow: 0 0 15px #ff3366;
+        }
+        .card {
+            background: linear-gradient(145deg, #ffffff, #f0f0f0);
+            color: #1a0033;
+            border-radius: 20px;
+            padding: 40px 30px;
+            min-height: 300px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.6);
+            text-align: center;
+            margin: 20px auto;
+            max-width: 600px;
+            position: relative;
+            overflow: hidden;
+        }
+        .card::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255,51,102,0.1) 0%, transparent 70%);
+            opacity: 0.6;
+        }
+        .category {
+            font-size: 18px;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-bottom: 15px;
+        }
+        .title {
+            font-size: 28px;
+            margin: 15px 0;
+            color: #ff3366;
+        }
+        .content {
+            font-size: 22px;
+            line-height: 1.5;
+            margin: 20px 0;
+        }
+        .intensity {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            padding: 8px 16px;
+            border-radius: 30px;
+            font-size: 14px;
+            font-weight: bold;
+        }
+        .log {
+            margin-top: 30px;
+            background: rgba(0,0,0,0.5);
+            padding: 15px;
+            border-radius: 10px;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        .history-item {
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🔥 JUEGO DE CARTAS ADULTO 🔥</h1>
+            <p>Prendas • Retos • Confesiones • Especiales</p>
+        </header>
+
+        <div class="controls">
+            <div>
+                <label>Nivel de Intensidad:</label><br>
+                <button class="level-btn active" data-level="all">Todos</button>
+                <button class="level-btn" data-level="suave">🔵 Suave</button>
+                <button class="level-btn" data-level="picante">🔴 Picante</button>
+                <button class="level-btn" data-level="extremo">⚫ Extremo</button>
+            </div>
+            
+            <button class="btn-primary" onclick="drawCard()">🎴 Sacar Carta Aleatoria</button>
+            
+            <div>
+                <button onclick="drawByCategory('prendas')">Prendas</button>
+                <button onclick="drawByCategory('reto')">Reto</button>
+                <button onclick="drawByCategory('confesion')">Confesión</button>
+                <button onclick="drawByCategory('especial')">Especial</button>
+            </div>
+            
+            <button onclick="shuffleDeck()" style="background:#6600cc;color:white;">🔀 Barajar Todo</button>
+        </div>
+
+        <div id="currentCard" class="card" style="display:none;">
+            <div id="intensityBadge" class="intensity"></div>
+            <div id="category" class="category"></div>
+            <div id="title" class="title"></div>
+            <div id="content" class="content"></div>
+            <button onclick="hideCard()" style="margin-top:20px;background:#333;color:white;">Nueva Carta</button>
+        </div>
+
+        <div class="log">
+            <strong>Historial reciente:</strong>
+            <div id="history"></div>
+        </div>
+    </div>
+
+    <script>
+        // ==================== TODAS LAS CARTAS ====================
+        const deck = {
+            prendas: [
+                // Suave
+                {text: "Quítate la camisa lentamente mientras miras a los ojos de alguien del grupo.", level: "suave"},
+                {text: "Intercambia una prenda visible con la persona de tu derecha.", level: "suave"},
+                {text: "Quítate los zapatos y deja que alguien te lama los dedos de los pies.", level: "suave"},
+                {text: "Quítate los calcetines usando solo la boca.", level: "suave"},
+                {text: "Quítate los accesorios y regálale uno a alguien.", level: "suave"},
+                {text: "Todos del mismo género se quitan una prenda.", level: "suave"},
+                {text: "Quítate la camisa con los dientes.", level: "suave"},
+                {text: "Quítate toda la ropa de arriba y haz un pequeño baile de 10 segundos.", level: "suave"},
+                // Picante
+                {text: "Quítale los pantalones a alguien usando solo los dientes.", level: "picante"},
+                {text: "Quítate el sostén o bóxer sin quitarte la camisa de arriba.", level: "picante"},
+                {text: "Quítate toda la ropa de abajo y quédate solo con la de arriba por 4 turnos.", level: "picante"},
+                {text: "Permanece sin ropa interior por el resto de la ronda.", level: "picante"},
+                {text: "Haz un striptease de una sola prenda de forma provocativa.", level: "picante"},
+                // Extremo
+                {text: "Quítate toda la ropa y quédate desnudo/a por 2 turnos.", level: "extremo"},
+                {text: "Permanece completamente desnudo/a hasta que saques otra carta de Prendas.", level: "extremo"},
+                {text: "Quítate la ropa interior en público y pásala por tu cuerpo.", level: "extremo"},
+                {text: "Todos del sexo opuesto se quitan una prenda.", level: "extremo"},
+            ],
+            reto: [
+                // Suave
+                {text: "Besa el cuello de la persona a tu derecha durante 20 segundos.", level: "suave"},
+                {text: "Hazle una caricia sensual en la espalda o muslos por 30 segundos.", level: "suave"},
+                {text: "Lame lentamente un dedo de la mano de la persona que elijas.", level: "suave"},
+                {text: "Da un beso francés a alguien por 15 segundos.", level: "suave"},
+                {text: "Masajea los pies de la persona a tu izquierda de forma erótica.", level: "suave"},
+                // Picante
+                {text: "Lame los pezones de alguien por 20 segundos.", level: "picante"},
+                {text: "Recibe una caricia en zonas íntimas por encima de la ropa.", level: "picante"},
+                {text: "Frotta tu cuerpo contra alguien durante 1 minuto.", level: "picante"},
+                {text: "Lame desde el cuello hasta el ombligo.", level: "picante"},
+                // Extremo
+                {text: "Frota tus genitales (por encima de ropa) contra la pierna de alguien.", level: "extremo"},
+                {text: "Deja que alguien te toque debajo de la ropa interior por 30 segundos.", level: "extremo"},
+                {text: "Recibe nalgadas eróticas mientras estás en cuatro.", level: "extremo"},
+            ],
+            confesion: [
+                // Suave
+                {text: "Confiesa tu fantasía sexual más recurrente en este momento.", level: "suave"},
+                {text: "¿Qué parte del cuerpo de los demás jugadores te parece más atractiva?", level: "suave"},
+                {text: "Describe la última vez que te excitaste pensando en alguien del grupo.", level: "suave"},
+                // Picante
+                {text: "Confiesa la última vez que te masturbaste pensando en alguien del grupo.", level: "picante"},
+                {text: "Describe cómo te gustaría que te den sexo oral.", level: "picante"},
+                {text: "¿Qué jugador del grupo te excita más sexualmente en este momento y por qué?", level: "picante"},
+                // Extremo
+                {text: "Confiesa tu fantasía más prohibida o tabú.", level: "extremo"},
+                {text: "Los demás te hacen 4 preguntas seguidas sobre tu vida sexual.", level: "extremo"},
+                {text: "Describe tu fantasía grupal en detalle.", level: "extremo"},
+            ],
+            especial: [
+                // Suave
+                {text: "Comodín Ardiente: Todos los jugadores deben quitarse una prenda ahora.", level: "suave"},
+                {text: "Reto Doble: Saca otra carta de Reto y Prenda (o cumple ambas si ya tienes).", level: "suave"},
+                // Picante
+                {text: "Orgía de Caricias: Elige a dos personas para que te acaricien por 45 segundos.", level: "picante"},
+                {text: "Esclavo/a por 3 turnos: Obedece órdenes sensuales de la persona a tu derecha.", level: "picante"},
+                {text: "Nalgadas y Caricias: Recibe 10 nalgadas suaves y luego una caricia intensa.", level: "picante"},
+                // Extremo
+                {text: "Comodín Desnudo Total: Quédate completamente desnudo/a por el resto del juego.", level: "extremo"},
+                {text: "Toque Libre: Deja que el grupo te toque donde quieran por 1 minuto.", level: "extremo"},
+                {text: "Comodín Final Ardiente: Elige cualquier carta ya jugada y multiplícala x2.", level: "extremo"},
+                {text: "Fantasía Grupal: Describe tu fantasía y el grupo decide cómo cumplir una parte.", level: "extremo"},
+            ]
+        };
+
+        let currentLevel = 'all';
+        let history = [];
+
+        function getAllCards() {
+            let all = [];
+            Object.keys(deck).forEach(cat => {
+                deck[cat].forEach(card => {
+                    all.push({
+                        category: cat.toUpperCase(),
+                        ...card
+                    });
+                });
+            });
+            return all;
+        }
+
+        function filterByLevel(cards) {
+            if (currentLevel === 'all') return cards;
+            return cards.filter(c => c.level === currentLevel);
+        }
+
+        function drawCard() {
+            let allCards = getAllCards();
+            let filtered = filterByLevel(allCards);
+            
+            if (filtered.length === 0) {
+                alert("No hay cartas en ese nivel. Prueba otro.");
+                return;
+            }
+            
+            const randomIndex = Math.floor(Math.random() * filtered.length);
+            const card = filtered[randomIndex];
+            
+            showCard(card);
+            addToHistory(card);
+        }
+
+        function drawByCategory(cat) {
+            let cards = deck[cat] || [];
+            let filtered = filterByLevel(cards.map(c => ({category: cat.toUpperCase(), ...c})));
+            
+            if (filtered.length === 0) {
+                alert("No hay cartas en esa categoría y nivel.");
+                return;
+            }
+            
+            const randomIndex = Math.floor(Math.random() * filtered.length);
+            const card = filtered[randomIndex];
+            
+            showCard(card);
+            addToHistory(card);
+        }
+
+        function showCard(card) {
+            const cardEl = document.getElementById('currentCard');
+            document.getElementById('category').textContent = card.category;
+            document.getElementById('title').textContent = "Carta " + card.category;
+            document.getElementById('content').innerHTML = `<strong>${card.text}</strong>`;
+            
+            const badge = document.getElementById('intensityBadge');
+            if (card.level === 'suave') {
+                badge.textContent = '🔵 Suave';
+                badge.style.background = '#00cc66';
+            } else if (card.level === 'picante') {
+                badge.textContent = '🔴 Picante';
+                badge.style.background = '#ff9900';
+            } else {
+                badge.textContent = '⚫ Extremo';
+                badge.style.background = '#cc0000';
+            }
+            
+            cardEl.style.display = 'block';
+        }
+
+        function hideCard() {
+            document.getElementById('currentCard').style.display = 'none';
+        }
+
+        function addToHistory(card) {
+            history.unshift({
+                time: new Date().toLocaleTimeString('es-ES'),
+                ...card
+            });
+            if (history.length > 8) history.pop();
+            
+            const histEl = document.getElementById('history');
+            histEl.innerHTML = history.map(item => `
+                <div class="history-item">
+                    <small>${item.time} • ${item.category} (${item.level})</small><br>
+                    ${item.text.substring(0, 90)}...
+                </div>
+            `).join('');
+        }
+
+        function shuffleDeck() {
+            history = [];
+            document.getElementById('history').innerHTML = '';
+            hideCard();
+            alert("¡Mazo barajado! Todo listo para una nueva ronda 🔥");
+        }
+
+        // Set level buttons
+        document.querySelectorAll('.level-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.level-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                currentLevel = btn.dataset.level;
+            });
+        });
+
+        // Tecla espacio para sacar carta
+        document.addEventListener('keydown', (e) => {
+            if (e.key === ' ' && document.getElementById('currentCard').style.display === 'none') {
+                drawCard();
+            }
+        });
+
+        // Inicializar
+        console.log("%cJuego de Cartas Adulto cargado correctamente 🔥", "color:#ff3366;font-size:16px");
+    </script>
+</body>
+</html>
